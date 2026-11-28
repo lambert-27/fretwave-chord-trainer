@@ -9,15 +9,15 @@ Author: Mark Lambert
 skill_levels = {
     "beginner" : {
         "chord_accuracy_threshold": 60,
-        "transition_target": None,
+        "transition_target": 2.0,
     },
     "intermediate" : {
         "chord_accuracy_threshold": 75,
-        "transition_target": None,
+        "transition_target": 1.0,
     },
     "advanced": {
         "chord_accuracy_threshold": 90,
-        "transition_target": None,
+        "transition_target": 0.5,
     },
 }
 
@@ -35,3 +35,4 @@ def chord_accepted(level, chord_name, chord_accuracy):
         print(f"Chord accuracy {chord_accuracy:.2f} is below the threshold for {level} guitar players ({skill_levels[level]["chord_accuracy_threshold"]})")
     else:
         print(f"Chord {chord_name} detected!")
+
