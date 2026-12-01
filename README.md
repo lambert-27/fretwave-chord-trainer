@@ -71,7 +71,7 @@ Open `chord_prompt_notebook.ipynb` to run the chord prompt: it shows three chord
 
 The second iteration expands on the concepts explored in iteration 1. The `chord_templates` dictionary has been expanded by extracting just the minor and major chord structures (Root, Major/Minor Third, Perfect Fifth) and cyclically rotating the the major and minor templates by 1 position for each of the twelve notes in the pitch class.
 
-The onset detection logic has also been refined. Chord strum starts are detected using `librosa.rms`which computes the energy using Root Mean Square. Strum ends are then calculated using the same flow as iteration 1, where we check for any onsets within a buffer and keep only the valid ones. 
+The onset detection logic has also been refined. Chord strum starts are detected using `librosa.rms`which computes the energy using Root Mean Square. This was the primary area of concern for iteration 2 and was refined over a few notebooks. RMS is now used to measure onsets based on their attack for strum starts, and a decay in strum ends. The logic for each detection has been separated into single purpose functions `get_strum_starts`, `get_strum_ends`, `get_transition_ends` and `get_onsets` 
 
 With the new found onsets, we know that the first onsets are for a chord segment because rms always starts with detecting the first strum, and the second onsets are for a transition, therefore, by using the modulo operator, we can check if the index is even or odd and append the two onsets to a `strum_group` list of tuples or a `transition_group` of tuples, cleanly segmenting the onsets into two easily iterable lists of onsets, ready for analysis
 
@@ -79,12 +79,26 @@ With the new found onsets, we know that the first onsets are for a chord segment
 
 - **Onset detection:** the basic onset detection used for iteration 1 is analysed by plotting the onsets ontop of the audiowave, visually highlighting the current issues with the detection. The results of the analysis were used to refine the preveious solution by incorprating rms to reliably detect strum starts 
 - **Chord template expansion:** the set of `chord_templates` in `chord_detect.py` have been expanded by using cyclical array rotation on two vectors `maj_template` and `min_template` each of which hold the 12 length vector for a major chord (Root, Major Third, Perfect Fifth) and a minor chord (Root, Minor Third, Perfect Fifth)
+- **RMS onset detection**: reading the energy by using RMS at a single frame missed 3 of the 9 chords in `all_chords.wav`, because an onset marks the start of an attack, where the attack hasn't peaked yet. `get_strum_starts` now takes the peak RMS over a window of frames after each raw onset and compares it to the RMS from a slice of the frames earlier. `get_transition_ends` marks where each strum ends by finding the first frame after the segment's peak RMS that falls below a decay ratio (set to 0.6 for this release)
+- **Strum and Transition segments:** Strum slices that are used for chord detection are now kept seperate from the transition onsets. This yields a more accurate chord score that isn't affected by the decay cutoff
+- **Transition times:** `get_transition_times` converts each transition from frames to seconds 
+- **Skill level assessment:** `skill_levels.py` defines beginner, intermediate and advanced levels each with a chord accuracy and transition time threshold. `estimate_skill` averages the chord scores and transition times of a clip and returns the skill level that the averages fall within
+- **Chord prompt notebook:** The `chord_prompt_notebook` notebook is brought into the second release as a primary hub for testing the current detection logic. It now prints the transition times and estimates skill level after recording stops
 
 ## Files
 - `2.1_onset_detection_refinement` - Onset detection from iteration 1 is analysed and refined
 - `2.2-chord_detection_notebook-extended` - The refined onset detection from the previous notebook is executed on a clip and compared against the previous iterations performance
 - `2.3_chord_template_generation` - The `chord_templates` dictionary is expanded to eliiminate hard-coded chord templates
+- `2.4_assessing_skill_level` - Skill level dictionaries with chord accuracy thresholds prototyped and tested against detected chord scores
+- `2.5_rms_onset_refinement` - The RMS strum start detection is investigated after supervisor tested program and sent results, and transition onsets and times are added
+- `2.6-skill_level_assumption` - Transition times are added to the skill levels and estimate_skill is tested on two clips
+- `skill_levels.py` - Contains a skill level dictionary, chord_accepted, transition_accepted and estimate_skill 
   
+## Known limitations
+- Skill thresholds and transition targets are working examples that haven't been tested against beginner, intermediate and advanced players
+- `estimate_skill` divides by the number of detected chords and transitions, clips without any onsets will produce a division by zero error. The estimation of skill is still very basic
+- Chord templates cover major and minor chords only
+
 ## Author
 
 **Mark Lambert C00192497**
